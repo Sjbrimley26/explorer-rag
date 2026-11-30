@@ -1,0 +1,15 @@
+{
+  "dataset": "squad-v1.1-wikipedia-mixed (cached eval corpus)",
+  "model": "spark-agent-16k",
+  "embedder": "BAAI/bge-small-en-v1.5",
+  "questions": 60,
+  "question_seed": 11,
+  "top_k_context": 6,
+  "llm_failures": 0,
+  "context_has_answer": 0.9,
+  "citation_valid_rate": 0.85,
+  "citation_valid_among_non_refused": 1.0,
+  "refused_rate": 0.15,
+  "answer_correct_strict": 0.4667,
+  "seconds_per_question_p50": 5.2
+}

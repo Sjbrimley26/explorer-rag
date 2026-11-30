@@ -62,3 +62,25 @@ python eval/beir_eval.py scifact      # cached index under ~/.cache/er-eval
 python eval/beir_eval.py nfcorpus
 python eval/wiki_eval.py
 ```
+
+## Ask: citation validity (P4)
+
+`python eval/ask_eval.py --llm-url <openai-compatible /v1> --llm-model <name> --questions 60`
+(reuses the Wikipedia corpus and index above). 60 SQuAD dev questions (seed 11, same dev set as the
+retrieval eval, so a quality probe, not held-out), hybrid top-6 chunks as context, LLM
+`spark-agent-16k` served by a local llama.cpp router, temperature 0.1.
+
+| metric | value |
+|---|---|
+| context contains the gold answer | 0.900 |
+| citation valid (cites >=1 [n], every n exists in context) | 0.850 |
+| citation valid among non-refused answers | 1.000 |
+| refused ("not found in these files") | 0.150 |
+| answer contains gold string (strict) | 0.467 |
+| seconds per question, p50 | 5.2 |
+
+Caveats: the 0.85 headline is capped by refusals (a refusal carries no citation, so it counts as not
+valid); every answer that was not a refusal cited only real excerpt numbers. "Strict" is a substring match
+and undercounts paraphrases, so it is a floor, not an accuracy figure. n=60; two runs of the same
+command gave 0.867/0.483 and 0.850/0.467, so the model is not bit-reproducible at this setting.
+Citation validity checks that the numbers exist, not that the cited excerpt supports the claim.
