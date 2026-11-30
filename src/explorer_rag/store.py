@@ -22,9 +22,10 @@ def _fts_query(q: str) -> str:
 
 
 class Store:
-    def __init__(self, path: str | Path, model: str, dim: int):
+    def __init__(self, path: str | Path, model: str, dim: int, shared: bool = False):
+        """``shared=True`` lets several threads use the connection (the daemon serialises with a lock)."""
         self.path = str(path)
-        self.db = sqlite3.connect(self.path)
+        self.db = sqlite3.connect(self.path, check_same_thread=not shared)
         self.db.enable_load_extension(True)
         sqlite_vec.load(self.db)
         self.db.enable_load_extension(False)

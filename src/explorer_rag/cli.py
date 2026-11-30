@@ -26,13 +26,13 @@ def _embedder(name: str):
     return FastEmbedder(DEFAULT_MODEL if name == "default" else name)
 
 
-def _open(args):
+def _open(args, shared: bool = False):
     from .store import Store
 
     emb = _embedder(args.model)
     db = Path(args.db) if args.db else default_db()
     db.parent.mkdir(parents=True, exist_ok=True)
-    return Store(db, emb.name, emb.dim), emb
+    return Store(db, emb.name, emb.dim, shared=shared), emb
 
 
 def main(argv=None) -> int:
@@ -47,6 +47,16 @@ def main(argv=None) -> int:
     ps.add_argument("query")
     ps.add_argument("-n", "--top", type=int, default=5)
     ps.add_argument("--mode", choices=["bm25", "dense", "hybrid"], default="hybrid")
+    pa = sub.add_parser("ask", help="answer a question from the top chunks, with citations")
+    pa.add_argument("question")
+    pa.add_argument("-n", "--top", type=int, default=6)
+    pa.add_argument("--llm-url", default=os.environ.get("EXPLORER_RAG_LLM_URL", "http://127.0.0.1:8080/v1"))
+    pa.add_argument("--llm-model", default=os.environ.get("EXPLORER_RAG_LLM_MODEL", "default"))
+    pv = sub.add_parser("serve", help="run the loopback daemon (HTTP, bearer token)")
+    pv.add_argument("--port", type=int, default=8765)
+    pv.add_argument("--llm-url", default=os.environ.get("EXPLORER_RAG_LLM_URL"))
+    pv.add_argument("--llm-model", default=os.environ.get("EXPLORER_RAG_LLM_MODEL", "default"))
+    pv.add_argument("--folder", action="append", default=[], help="folder to index and watch")
     args = parser.parse_args(argv)
 
     if args.cmd == "index":
@@ -71,6 +81,37 @@ def main(argv=None) -> int:
             loc = f" p.{h['page']}" if h["page"] else ""
             snippet = " ".join(h["text"].split())[:110]
             print(f"{i}. [{h['score']:.4f}] {h['path']}{loc}\n     {snippet}")
+        return 0
+    if args.cmd == "ask":
+        from .llm import ask, http_chat
+
+        store, emb = _open(args)
+        out = ask(store, emb, args.question, chat=http_chat(args.llm_url, args.llm_model), top=args.top)
+        if out["answer"] is None:
+            print(f"LLM unavailable ({out.get('llm_error', 'no hits')}); top chunks:")
+        else:
+            print(out["answer"].strip())
+            print(f"citations: {out['citations']}")
+        for i, h in enumerate(out["sources"], start=1):
+            print(f"[{i}] {h['path']}" + (f" p.{h['page']}" if h["page"] else ""))
+        return 0
+    if args.cmd == "serve":
+        import uvicorn
+
+        from .api import create_app, load_or_create_token
+        from .llm import http_chat
+        from .watch import FolderWatcher
+
+        db = Path(args.db) if args.db else default_db()
+        store, emb = _open(args, shared=True)
+        token = load_or_create_token(db.parent / "token")
+        chat = http_chat(args.llm_url, args.llm_model) if args.llm_url else None
+        app = create_app(store, emb, token, chat=chat, watcher_factory=lambda r: FolderWatcher(r))
+        for f in args.folder:
+            app.state.reindex(str(Path(f).resolve()))
+            app.state.watcher.add(str(Path(f).resolve()))
+        print(f"token file: {db.parent / 'token'} (never printed)")
+        uvicorn.run(app, host="127.0.0.1", port=args.port, log_level="warning")
         return 0
     parser.print_help()
     return 0
