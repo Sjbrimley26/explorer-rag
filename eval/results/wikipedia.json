@@ -1,0 +1,76 @@
+{
+  "dataset": "squad-v1.1-wikipedia-mixed",
+  "dev_sha256": "95aa6a52d5d6a735563366753ca50492a658031da74f301ac5238b03966972c9",
+  "train_sha256": "3527663986b8295af4f7fcdff1ba1ff3f72d07d61a20f487cb238a6ef92fd955",
+  "model": "BAAI/bge-small-en-v1.5",
+  "seed": 7,
+  "dev_articles": 48,
+  "distractor_articles": 200,
+  "formats": [
+    "md",
+    "txt",
+    "html",
+    "docx",
+    "pdf"
+  ],
+  "files": 248,
+  "extract_errors": 0,
+  "chunks": 14282,
+  "index_seconds": 1319.1,
+  "results": {
+    "bm25": {
+      "article_recall@1": 0.884,
+      "article_recall@5": 0.962,
+      "article_recall@10": 0.976,
+      "paragraph_recall@1": 0.722,
+      "paragraph_recall@5": 0.884,
+      "paragraph_recall@10": 0.912,
+      "article_recall@5_by_format": {
+        "md": 0.9167,
+        "txt": 0.9837,
+        "html": 0.9756,
+        "docx": 0.9574,
+        "pdf": 0.9785
+      },
+      "latency_p50_ms": 27.8,
+      "latency_p95_ms": 47.7,
+      "queries": 500
+    },
+    "dense": {
+      "article_recall@1": 0.842,
+      "article_recall@5": 0.954,
+      "article_recall@10": 0.964,
+      "paragraph_recall@1": 0.592,
+      "paragraph_recall@5": 0.856,
+      "paragraph_recall@10": 0.908,
+      "article_recall@5_by_format": {
+        "md": 0.963,
+        "txt": 0.9593,
+        "html": 0.9512,
+        "docx": 0.9149,
+        "pdf": 0.9785
+      },
+      "latency_p50_ms": 33.3,
+      "latency_p95_ms": 70.4,
+      "queries": 500
+    },
+    "hybrid": {
+      "article_recall@1": 0.906,
+      "article_recall@5": 0.978,
+      "article_recall@10": 0.984,
+      "paragraph_recall@1": 0.722,
+      "paragraph_recall@5": 0.916,
+      "paragraph_recall@10": 0.946,
+      "article_recall@5_by_format": {
+        "md": 0.9722,
+        "txt": 0.9837,
+        "html": 0.9878,
+        "docx": 0.9681,
+        "pdf": 0.9785
+      },
+      "latency_p50_ms": 67.1,
+      "latency_p95_ms": 132.9,
+      "queries": 500
+    }
+  }
+}
